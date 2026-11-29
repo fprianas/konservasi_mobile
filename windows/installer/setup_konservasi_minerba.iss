@@ -33,7 +33,7 @@ SolidCompression=yes
 WizardStyle=modern
 SetupIconFile=..\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
-OutputDir=C:\Users\ms-yhan\Documents\konservasi
+OutputDir=C:\Users\ms-yhan\Documents\konservasi\Windows_laptop_pc
 OutputBaseFilename=Setup_Konservasi_Minerba
 
 [Languages]

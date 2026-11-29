@@ -7,6 +7,7 @@ import 'company_search_page.dart';
 import 'binwas_page.dart';
 import 'binwas_provinsi_readonly_page.dart';
 import 'evaluasi_dokumen_page.dart';
+import '../widgets/app_update_dialog.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -19,6 +20,16 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _currentIndex = 0;
   // Tab Lazy-Loading: hanya muat Batubara di awal, tab lain hanya dimuat saat pertama kali diklik
   final Set<int> _activatedIndices = {0};
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        AppUpdateDialog.checkAndShow(context, appKey: 'minerba_mobile');
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
