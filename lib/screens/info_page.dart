@@ -1,17 +1,40 @@
 import 'package:flutter/material.dart';
+import '../services/app_update_service.dart';
+import '../widgets/app_update_dialog.dart';
 
-class InfoPage extends StatelessWidget {
+class InfoPage extends StatefulWidget {
   const InfoPage({super.key});
 
   @override
+  State<InfoPage> createState() => _InfoPageState();
+}
+
+class _InfoPageState extends State<InfoPage> {
+  bool _isCheckingUpdate = false;
+
+  Future<void> _handleCheckUpdate() async {
+    if (_isCheckingUpdate) return;
+    setState(() => _isCheckingUpdate = true);
+    try {
+      await AppUpdateDialog.checkAndShowManual(
+        context,
+        appKey: 'minerba_mobile',
+      );
+    } finally {
+      if (mounted) setState(() => _isCheckingUpdate = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final versionLabel = 'Versi ${AppUpdateService.currentVersion}';
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: const [
-            Text(
+          children: [
+            const Text(
               'TENTANG & INFORMASI',
               style: TextStyle(
                 fontWeight: FontWeight.w900,
@@ -21,8 +44,8 @@ class InfoPage extends StatelessWidget {
               ),
             ),
             Text(
-              'Aplikasi Konservasi Mobile v2.0',
-              style: TextStyle(fontSize: 10.5, color: Color(0xFF71717A)),
+              'Aplikasi Konservasi Mobile • $versionLabel',
+              style: const TextStyle(fontSize: 10.5, color: Color(0xFF71717A)),
             ),
           ],
         ),
@@ -92,13 +115,39 @@ class InfoPage extends StatelessWidget {
                       color: const Color(0xFFF59E0B),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Text(
-                      'Versi 2.0.0 (Flutter Mobile Edition)',
-                      style: TextStyle(
+                    child: Text(
+                      '$versionLabel (Otomatis)',
+                      style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFF18181B),
                       ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  ElevatedButton.icon(
+                    onPressed: _isCheckingUpdate ? null : _handleCheckUpdate,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFF59E0B),
+                      foregroundColor: const Color(0xFF18181B),
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    icon: _isCheckingUpdate
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Color(0xFF18181B),
+                            ),
+                          )
+                        : const Icon(Icons.system_update_alt, size: 18),
+                    label: Text(
+                      _isCheckingUpdate ? 'Memeriksa...' : 'Cek Aplikasi Terbaru',
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],

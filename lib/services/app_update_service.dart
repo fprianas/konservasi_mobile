@@ -15,48 +15,95 @@ class AppUpdateInfo {
   });
 }
 
+enum UpdateCheckStatus { updateAvailable, upToDate, error }
+
+class UpdateCheckResult {
+  final UpdateCheckStatus status;
+  final AppUpdateInfo? info;
+  final String fallbackUrl;
+
+  const UpdateCheckResult({
+    required this.status,
+    this.info,
+    required this.fallbackUrl,
+  });
+}
+
 class AppUpdateService {
-  static const String currentVersion = '1.0.0';
+  static const String _envVersion = String.fromEnvironment('APP_VERSION');
+  static const String _defaultVersion = '2026.11.30.0520';
+  static String get currentVersion =>
+      _envVersion.isNotEmpty ? _envVersion : _defaultVersion;
+
   static const String versionUrl =
       'https://laporan-minerba.my.id/v2/app_version.json';
+
+  static String defaultDriveUrl(String appKey) {
+    if (appKey == 'apk_konservasi') {
+      return 'https://drive.google.com/drive/folders/1GzhvGG_--lysowfqEEKpRvmb_PItZEk1?usp=sharing';
+    }
+    return 'https://drive.google.com/drive/folders/1622v8_CnnRgY1dnTUpdEspXmVH1FyrrE?usp=sharing';
+  }
 
   static Future<AppUpdateInfo?> checkForUpdate({
     required String appKey,
   }) async {
+    final result = await checkForUpdateDetailed(appKey: appKey);
+    return result.status == UpdateCheckStatus.updateAvailable ? result.info : null;
+  }
+
+  static Future<UpdateCheckResult> checkForUpdateDetailed({
+    required String appKey,
+  }) async {
+    final fallback = defaultDriveUrl(appKey);
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
     try {
       final request = await client.getUrl(Uri.parse(versionUrl));
       request.headers.set('Cache-Control', 'no-cache');
       final response = await request.close().timeout(const Duration(seconds: 8));
-      if (response.statusCode != 200) return null;
+      if (response.statusCode != 200) {
+        return UpdateCheckResult(status: UpdateCheckStatus.error, fallbackUrl: fallback);
+      }
 
       final body = await response.transform(utf8.decoder).join();
-      if (body.trim().isEmpty) return null;
+      if (body.trim().isEmpty) {
+        return UpdateCheckResult(status: UpdateCheckStatus.error, fallbackUrl: fallback);
+      }
 
       final decoded = jsonDecode(body);
-      if (decoded is! Map<String, dynamic>) return null;
+      if (decoded is! Map<String, dynamic>) {
+        return UpdateCheckResult(status: UpdateCheckStatus.error, fallbackUrl: fallback);
+      }
 
       final appData = decoded[appKey];
-      if (appData is! Map<String, dynamic>) return null;
-
-      final latestVersion = appData['version']?.toString().trim() ?? '';
-      if (latestVersion.isEmpty || !_isNewerVersion(latestVersion, currentVersion)) {
-        return null;
+      if (appData is! Map<String, dynamic>) {
+        return UpdateCheckResult(status: UpdateCheckStatus.error, fallbackUrl: fallback);
       }
 
       final platformKey = _platformKey();
-      final downloadUrl = appData[platformKey]?.toString().trim() ?? '';
-      if (downloadUrl.isEmpty) return null;
+      final downloadUrl = appData[platformKey]?.toString().trim() ?? fallback;
+      final latestVersion = appData['version']?.toString().trim() ?? '';
+
+      if (latestVersion.isEmpty || !_isNewerVersion(latestVersion, currentVersion)) {
+        return UpdateCheckResult(
+          status: UpdateCheckStatus.upToDate,
+          fallbackUrl: downloadUrl.isNotEmpty ? downloadUrl : fallback,
+        );
+      }
 
       final notes = appData['notes']?.toString().trim() ?? '';
-      return AppUpdateInfo(
-        latestVersion: latestVersion,
-        currentVersion: currentVersion,
-        downloadUrl: downloadUrl,
-        notes: notes,
+      return UpdateCheckResult(
+        status: UpdateCheckStatus.updateAvailable,
+        fallbackUrl: downloadUrl.isNotEmpty ? downloadUrl : fallback,
+        info: AppUpdateInfo(
+          latestVersion: latestVersion,
+          currentVersion: currentVersion,
+          downloadUrl: downloadUrl.isNotEmpty ? downloadUrl : fallback,
+          notes: notes,
+        ),
       );
     } catch (_) {
-      return null;
+      return UpdateCheckResult(status: UpdateCheckStatus.error, fallbackUrl: fallback);
     } finally {
       client.close(force: true);
     }

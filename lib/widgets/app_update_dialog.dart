@@ -21,6 +21,69 @@ class AppUpdateDialog extends StatefulWidget {
     );
   }
 
+  static Future<void> checkAndShowManual(
+    BuildContext context, {
+    required String appKey,
+  }) async {
+    final result = await AppUpdateService.checkForUpdateDetailed(appKey: appKey);
+    if (!context.mounted) return;
+
+    if (result.status == UpdateCheckStatus.updateAvailable && result.info != null) {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: true,
+        builder: (_) => AppUpdateDialog(info: result.info!),
+      );
+      return;
+    }
+
+    final isUpToDate = result.status == UpdateCheckStatus.upToDate;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            Icon(
+              isUpToDate ? Icons.check_circle_outline : Icons.cloud_off_outlined,
+              color: isUpToDate ? const Color(0xFF16A34A) : const Color(0xFFD97706),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                isUpToDate ? 'Aplikasi Sudah Terbaru' : 'Gagal Memeriksa Pembaruan',
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          isUpToDate
+              ? 'Anda sudah menggunakan versi terbaru (v${AppUpdateService.currentVersion}).'
+              : 'Tidak dapat terhubung ke server pembaruan. Pastikan koneksi internet aktif atau cek folder Google Drive secara manual.',
+          style: const TextStyle(fontSize: 13.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Tutup'),
+          ),
+          ElevatedButton.icon(
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              await launchUrl(
+                Uri.parse(result.fallbackUrl),
+                mode: LaunchMode.externalApplication,
+              );
+            },
+            icon: const Icon(Icons.folder_open, size: 18),
+            label: const Text('Buka Google Drive'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   State<AppUpdateDialog> createState() => _AppUpdateDialogState();
 }
