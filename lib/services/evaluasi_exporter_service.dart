@@ -718,6 +718,8 @@ class EvaluasiExporterService {
         'Tanggapan SHP',
         'Cadangan Tidak Tertambang',
         'Tanggapan Cadangan Tdk Tertambang',
+        'Mineral Ikutan',
+        'Tanggapan Mineral Ikutan',
         'Catatan Umum',
         'Tanggal Evaluasi',
       ];
@@ -769,6 +771,15 @@ class EvaluasiExporterService {
 
         final stCadTt = getObjStatus('cadangan_tidak_tertambang', 'Memadai');
         final tgCadTt = getObjTanggapan('cadangan_tidak_tertambang');
+
+        final isMineralItem = item.tipe.toLowerCase() != 'batubara' ||
+            detail.containsKey('mineral_ikutan');
+        final stMinIkutan = isMineralItem
+            ? getObjStatus('mineral_ikutan', 'Memadai')
+            : '-';
+        final tgMinIkutan = isMineralItem
+            ? getObjTanggapan('mineral_ikutan')
+            : '';
 
         final komoditasVal = item.komoditas != null && item.komoditas!.isNotEmpty
             ? item.komoditas!
@@ -851,9 +862,18 @@ class EvaluasiExporterService {
           ..cellStyle = rowStyle;
 
         sheet.cell(CellIndex.indexByColumnRow(columnIndex: 22, rowIndex: rowIndex))
+          ..value = TextCellValue(stMinIkutan)
+          ..cellStyle = stMinIkutan == '-'
+              ? centerStyle
+              : (stMinIkutan == 'Memadai' ? memadaiStyle : belumMemadaiStyle);
+        sheet.cell(CellIndex.indexByColumnRow(columnIndex: 23, rowIndex: rowIndex))
+          ..value = TextCellValue(tgMinIkutan)
+          ..cellStyle = rowStyle;
+
+        sheet.cell(CellIndex.indexByColumnRow(columnIndex: 24, rowIndex: rowIndex))
           ..value = TextCellValue(item.catatan)
           ..cellStyle = rowStyle;
-        sheet.cell(CellIndex.indexByColumnRow(columnIndex: 23, rowIndex: rowIndex))
+        sheet.cell(CellIndex.indexByColumnRow(columnIndex: 25, rowIndex: rowIndex))
           ..value = TextCellValue(dateVal)
           ..cellStyle = centerStyle;
 
@@ -975,6 +995,7 @@ class EvaluasiExporterService {
                 '5. BKR / MKR',
                 '6. SHP',
                 '7. CTT',
+                '8. Min Ikutan',
                 'Petugas Evaluator',
               ],
               data: List.generate(items.length, (idx) {
@@ -990,6 +1011,9 @@ class EvaluasiExporterService {
                   return 'Memadai';
                 }
 
+                final isMineralItem = item.tipe.toLowerCase() != 'batubara' ||
+                    details.containsKey('mineral_ikutan');
+
                 return [
                   (idx + 1).toString(),
                   item.namaPerusahaan,
@@ -1003,6 +1027,7 @@ class EvaluasiExporterService {
                   getStatus('kualitas_kadar_rendah'),
                   getStatus('sisa_hasil_pengolahan'),
                   getStatus('cadangan_tidak_tertambang'),
+                  isMineralItem ? getStatus('mineral_ikutan') : '-',
                   item.namaPetugas.isNotEmpty ? item.namaPetugas : '-',
                 ];
               }),
@@ -1022,6 +1047,7 @@ class EvaluasiExporterService {
                 9: pw.Alignment.center,
                 10: pw.Alignment.center,
                 11: pw.Alignment.center,
+                12: pw.Alignment.center,
               },
               cellPadding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 3),
             ),

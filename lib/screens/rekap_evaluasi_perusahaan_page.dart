@@ -785,11 +785,11 @@ class _RekapEvaluasiPerusahaanPageState extends State<RekapEvaluasiPerusahaanPag
 
                 const Divider(height: 18),
 
-                // Rincian 7 Objek Evaluasi
+                // Rincian Objek Evaluasi
                 if (item.detailEvaluasi.isNotEmpty) ...[
-                  const Text(
-                    'Rincian 7 Aspek Konservasi:',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                  Text(
+                    'Rincian ${item.detailEvaluasi.length} Aspek Konservasi:',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
                   ),
                   const SizedBox(height: 8),
 

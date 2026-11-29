@@ -3122,17 +3122,21 @@ class _CompanyHistoryModalState extends State<_CompanyHistoryModal> {
   }
 
   Widget _buildQuarterObjekList(EvaluasiPerusahaanItem eval) {
-    const Map<String, String> labels = {
+    final details = eval.detailEvaluasi;
+    final isMineral = eval.tipe.toLowerCase() != 'batubara' ||
+        details.containsKey('mineral_ikutan');
+    final Map<String, String> labels = {
       'format_laporan': '1. Format Laporan',
       'recovery_penambangan': '2. Recovery Penambangan',
       'recovery_pengolahan': '3. Recovery Pengolahan',
       'cadangan_marginal': '4. Cadangan Marginal',
-      'kualitas_kadar_rendah': '5. Batubara/Mineral Kualitas Rendah',
+      'kualitas_kadar_rendah': isMineral
+          ? '5. Mineral Kadar Rendah (MKR)'
+          : '5. Batubara Kualitas Rendah (BKR)',
       'sisa_hasil_pengolahan': '6. Sisa Hasil Pengolahan',
       'cadangan_tidak_tertambang': '7. Cadangan Tidak Tertambang',
+      if (isMineral) 'mineral_ikutan': '8. Mineral Ikutan',
     };
-
-    final details = eval.detailEvaluasi;
 
     return Column(
       children: labels.entries.map((entry) {

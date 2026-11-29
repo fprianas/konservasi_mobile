@@ -159,6 +159,12 @@ class _EvaluasiPerusahaanDialogState extends State<EvaluasiPerusahaanDialog> {
         label: '7. Cadangan Tidak Tertambang',
         hint: 'Tuliskan tanggapan terkait cadangan tidak tertambang...',
       ),
+      if (!isBatubaraOrAspal)
+        const ObjekEvaluasiConfig(
+          key: 'mineral_ikutan',
+          label: '8. Mineral Ikutan',
+          hint: 'Tuliskan tanggapan terkait mineral ikutan...',
+        ),
     ];
   }
 
@@ -1038,7 +1044,9 @@ class _EvaluasiPerusahaanDialogState extends State<EvaluasiPerusahaanDialog> {
                                       ),
                                       const SizedBox(width: 4),
                                       Text(
-                                        _isAllMemadai ? 'Semua Memadai (7/7)' : '$_belumMemadaiCount Belum Memadai',
+                                        _isAllMemadai
+                                            ? 'Semua Memadai (${objekList.length}/${objekList.length})'
+                                            : '$_belumMemadaiCount Belum Memadai',
                                         style: TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.bold,
