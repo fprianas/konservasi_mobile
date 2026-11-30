@@ -782,7 +782,7 @@ class _CompanySearchPageState extends State<CompanySearchPage> {
   Widget _buildCompanyCard(CompanySearchItem company) {
     final isBatubara = company.type == ReportType.batubara;
     final isProd = company.isProduksi;
-    final eval = _evaluasiMap[company.namaPerusahaan.trim().toLowerCase()];
+    final eval = _evaluasiMap[EvaluasiPerusahaanService.buildCompanyKey(company.namaPerusahaan, company.skIup)];
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 6),
@@ -1071,7 +1071,7 @@ class _CompanySearchPageState extends State<CompanySearchPage> {
   }
 
   void _openCompanyHistory(CompanySearchItem company) {
-    final key = company.namaPerusahaan.trim().toLowerCase();
+    final key = EvaluasiPerusahaanService.buildCompanyKey(company.namaPerusahaan, company.skIup);
     final eval = _evaluasiMap[key];
     showModalBottomSheet(
       context: context,
@@ -1184,10 +1184,19 @@ class _CompanyHistoryModalState extends State<_CompanyHistoryModal> {
       final list = await EvaluasiPerusahaanService.fetchEvaluasiList(
         tipe: widget.company.type == ReportType.batubara ? 'batubara' : 'mineral',
       );
-      final myItems = list.where((e) => e.namaPerusahaan.trim().toLowerCase() == widget.company.namaPerusahaan.trim().toLowerCase()).toList();
+      final targetNama = widget.company.namaPerusahaan.trim().toLowerCase();
+      final targetSk = widget.company.skIup.trim().toLowerCase();
+      final hasTargetSk = targetSk.isNotEmpty && targetSk != '-';
+      final myItems = list.where((e) {
+        if (e.namaPerusahaan.trim().toLowerCase() != targetNama) return false;
+        if (hasTargetSk) {
+          return e.skIup.trim().toLowerCase() == targetSk;
+        }
+        return true;
+      }).toList();
       final Map<String, EvaluasiPerusahaanItem> byPeriod = {};
       for (final it in myItems) {
-        final key = EvaluasiPerusahaanService.buildKey(it.namaPerusahaan, it.tahun, it.triwulan);
+        final key = EvaluasiPerusahaanService.buildKey(it.namaPerusahaan, it.tahun, it.triwulan, it.skIup);
         byPeriod[key] = it;
       }
       if (mounted) {
@@ -1209,7 +1218,7 @@ class _CompanyHistoryModalState extends State<_CompanyHistoryModal> {
         int.tryParse(_historyYearFilter) ??
         (eval != null && eval.tahun > 0 ? eval.tahun : DateTime.now().year);
 
-    final periodKey = EvaluasiPerusahaanService.buildKey(widget.company.namaPerusahaan, year, tw);
+    final periodKey = EvaluasiPerusahaanService.buildKey(widget.company.namaPerusahaan, year, tw, widget.company.skIup);
     final existing = eval ?? _companyEvaluasiByPeriod[periodKey];
 
     if (existing != null) {
@@ -1281,7 +1290,7 @@ class _CompanyHistoryModalState extends State<_CompanyHistoryModal> {
     );
 
     if (deleted == true && mounted) {
-      final periodKey = EvaluasiPerusahaanService.buildKey(item.namaPerusahaan, item.tahun, item.triwulan);
+      final periodKey = EvaluasiPerusahaanService.buildKey(item.namaPerusahaan, item.tahun, item.triwulan, item.skIup);
       setState(() {
         _companyEvaluasiByPeriod.remove(periodKey);
         if (_evaluasi?.id == item.id) {
@@ -1367,7 +1376,7 @@ class _CompanyHistoryModalState extends State<_CompanyHistoryModal> {
 
   Future<void> _openPeriodEvaluasi(ReportItem rep) async {
     final qIdx = rep.triwulan.contains('IV') ? 4 : (rep.triwulan.contains('III') ? 3 : (rep.triwulan.contains('II') ? 2 : 1));
-    final periodKey = EvaluasiPerusahaanService.buildKey(rep.namaPerusahaan, rep.tahun, rep.triwulan);
+    final periodKey = EvaluasiPerusahaanService.buildKey(rep.namaPerusahaan, rep.tahun, rep.triwulan, rep.skIup.isNotEmpty ? rep.skIup : widget.company.skIup);
     final existing = _companyEvaluasiByPeriod[periodKey];
     await _openQuarterEvaluasi(qIdx, rep, existing);
   }
@@ -2081,10 +2090,10 @@ class _CompanyHistoryModalState extends State<_CompanyHistoryModal> {
 
     final activeYear = selectedYear != 'semua' ? selectedYear : (yearReports.isNotEmpty ? yearReports.first.tahun : '');
 
-    final evalQ1 = _companyEvaluasiByPeriod[EvaluasiPerusahaanService.buildKey(widget.company.namaPerusahaan, repQ1?.tahun ?? activeYear, 'Triwulan I')];
-    final evalQ2 = _companyEvaluasiByPeriod[EvaluasiPerusahaanService.buildKey(widget.company.namaPerusahaan, repQ2?.tahun ?? activeYear, 'Triwulan II')];
-    final evalQ3 = _companyEvaluasiByPeriod[EvaluasiPerusahaanService.buildKey(widget.company.namaPerusahaan, repQ3?.tahun ?? activeYear, 'Triwulan III')];
-    final evalQ4 = _companyEvaluasiByPeriod[EvaluasiPerusahaanService.buildKey(widget.company.namaPerusahaan, repQ4?.tahun ?? activeYear, 'Triwulan IV')];
+    final evalQ1 = _companyEvaluasiByPeriod[EvaluasiPerusahaanService.buildKey(widget.company.namaPerusahaan, repQ1?.tahun ?? activeYear, 'Triwulan I', widget.company.skIup)];
+    final evalQ2 = _companyEvaluasiByPeriod[EvaluasiPerusahaanService.buildKey(widget.company.namaPerusahaan, repQ2?.tahun ?? activeYear, 'Triwulan II', widget.company.skIup)];
+    final evalQ3 = _companyEvaluasiByPeriod[EvaluasiPerusahaanService.buildKey(widget.company.namaPerusahaan, repQ3?.tahun ?? activeYear, 'Triwulan III', widget.company.skIup)];
+    final evalQ4 = _companyEvaluasiByPeriod[EvaluasiPerusahaanService.buildKey(widget.company.namaPerusahaan, repQ4?.tahun ?? activeYear, 'Triwulan IV', widget.company.skIup)];
 
     final defs = _getSummableDefinitions();
     final isBatubara = widget.company.type == ReportType.batubara;
@@ -3244,7 +3253,7 @@ class _CompanyHistoryModalState extends State<_CompanyHistoryModal> {
     final hasLaporan = rep.laporanFile != null && rep.laporanFile!.isNotEmpty && rep.laporanFile != '-';
     final hasPeta = rep.petaFile != null && rep.petaFile!.isNotEmpty && rep.petaFile != '-';
 
-    final periodKey = EvaluasiPerusahaanService.buildKey(rep.namaPerusahaan, rep.tahun, rep.triwulan);
+    final periodKey = EvaluasiPerusahaanService.buildKey(rep.namaPerusahaan, rep.tahun, rep.triwulan, rep.skIup.isNotEmpty ? rep.skIup : widget.company.skIup);
     final periodEval = _companyEvaluasiByPeriod[periodKey];
 
     return Container(

@@ -785,15 +785,15 @@ class _ReportListPageState extends State<ReportListPage> {
       delegate: SliverChildBuilderDelegate(
         (context, index) {
           final item = _items[index];
-          final periodKey = EvaluasiPerusahaanService.buildKey(item.namaPerusahaan, item.tahun, item.triwulan);
-          final evalItem = _evaluasiMap[periodKey] ?? _evaluasiMap[item.namaPerusahaan.trim().toLowerCase()];
+          final periodKey = EvaluasiPerusahaanService.buildKey(item.namaPerusahaan, item.tahun, item.triwulan, item.skIup);
+          final baseKey = EvaluasiPerusahaanService.buildCompanyKey(item.namaPerusahaan, item.skIup);
+          final evalItem = _evaluasiMap[periodKey] ?? _evaluasiMap[baseKey];
           return ReportCard(
             item: item,
             type: widget.type,
             selectedColumns: _selectedColumns,
             initialEvaluasi: evalItem,
             onEvaluasiChanged: (newItem) {
-              final baseKey = item.namaPerusahaan.trim().toLowerCase();
               setState(() {
                 if (newItem == null) {
                   _evaluasiMap.remove(periodKey);

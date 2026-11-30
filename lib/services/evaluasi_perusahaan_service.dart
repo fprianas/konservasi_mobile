@@ -64,9 +64,24 @@ class EvaluasiPerusahaanService {
     return lastResponse ?? http.Response('{"success":false,"message":"Network error"}', 500);
   }
 
-  /// Helper pembuat kunci lookup evaluasi per periode (perusahaan + tahun + triwulan)
-  static String buildKey(String namaPerusahaan, [dynamic tahun, String? triwulan]) {
+  /// Helper pembuat kunci perusahaan unik (membedakan beberapa SK IUP dengan nama PT sama)
+  static String buildCompanyKey(String namaPerusahaan, [String? skIup]) {
     final p = namaPerusahaan.trim().toLowerCase();
+    final sk = (skIup ?? '').trim().toLowerCase();
+    if (sk.isNotEmpty && sk != '-') {
+      return '$p||$sk';
+    }
+    return p;
+  }
+
+  /// Helper pembuat kunci lookup evaluasi per periode (perusahaan + sk_iup + tahun + triwulan)
+  static String buildKey(
+    String namaPerusahaan, [
+    dynamic tahun,
+    String? triwulan,
+    String? skIup,
+  ]) {
+    final base = buildCompanyKey(namaPerusahaan, skIup);
     final t = (tahun != null && tahun.toString().isNotEmpty && tahun.toString() != '0')
         ? tahun.toString().trim()
         : '';
@@ -74,11 +89,11 @@ class EvaluasiPerusahaanService {
         ? triwulan.trim().toLowerCase()
         : '';
     if (t.isNotEmpty && q.isNotEmpty) {
-      return '$p|$t|$q';
+      return '$base|$t|$q';
     } else if (t.isNotEmpty) {
-      return '$p|$t';
+      return '$base|$t';
     }
-    return p;
+    return base;
   }
 
   /// Mengambil daftar petugas untuk dropdown
@@ -128,7 +143,7 @@ class EvaluasiPerusahaanService {
     return [];
   }
 
-  /// Mengambil map evaluasi keyed by nama_perusahaan dan periode (perusahaan|tahun|triwulan)
+  /// Mengambil map evaluasi keyed by (nama_perusahaan + sk_iup) dan periode
   static Future<Map<String, EvaluasiPerusahaanItem>> fetchEvaluasiMap({
     String? tipe,
     dynamic tahun,
@@ -137,32 +152,36 @@ class EvaluasiPerusahaanService {
     final list = await fetchEvaluasiList(tipe: tipe, tahun: tahun, triwulan: triwulan);
     final Map<String, EvaluasiPerusahaanItem> map = {};
     for (final item in list) {
-      final baseKey = item.namaPerusahaan.trim().toLowerCase();
-      if (baseKey.isNotEmpty) {
-        // Simpan kunci spesifik periode
-        final periodKey = buildKey(item.namaPerusahaan, item.tahun, item.triwulan);
+      final companyKey = buildCompanyKey(item.namaPerusahaan, item.skIup);
+      if (companyKey.isNotEmpty) {
+        // Simpan kunci spesifik periode + SK IUP
+        final periodKey = buildKey(item.namaPerusahaan, item.tahun, item.triwulan, item.skIup);
         map[periodKey] = item;
 
-        // Fallback kunci umum perusahaan (menyimpan evaluasi terbaru)
-        if (!map.containsKey(baseKey)) {
-          map[baseKey] = item;
+        // Simpan kunci umum perusahaan + SK IUP (menyimpan evaluasi terbaru untuk SK tersebut)
+        if (!map.containsKey(companyKey)) {
+          map[companyKey] = item;
         }
       }
     }
     return map;
   }
 
-  /// Mengambil evaluasi untuk 1 perusahaan (opsional spesifik tahun dan triwulan)
+  /// Mengambil evaluasi untuk 1 perusahaan (opsional spesifik tahun, triwulan, dan sk_iup)
   static Future<EvaluasiPerusahaanItem?> fetchEvaluasiByPerusahaan(
     String namaPerusahaan, {
     dynamic tahun,
     String? triwulan,
+    String? skIup,
   }) async {
     try {
       final Map<String, String> query = {
         'action': 'get_evaluasi_perusahaan',
         'nama_perusahaan': namaPerusahaan.trim(),
       };
+      if (skIup != null && skIup.trim().isNotEmpty && skIup.trim() != '-') {
+        query['sk_iup'] = skIup.trim();
+      }
       if (tahun != null && tahun.toString().isNotEmpty && tahun.toString() != '0' && tahun.toString() != 'semua') {
         query['tahun'] = tahun.toString();
       }
@@ -175,7 +194,13 @@ class EvaluasiPerusahaanService {
       if (res.statusCode == 200) {
         final json = jsonDecode(res.body);
         if (json['success'] == true && json['data'] != null) {
-          return EvaluasiPerusahaanItem.fromJson(json['data']);
+          final parsed = EvaluasiPerusahaanItem.fromJson(json['data']);
+          final reqSk = (skIup ?? '').trim().toLowerCase();
+          final resSk = parsed.skIup.trim().toLowerCase();
+          if (reqSk.isNotEmpty && reqSk != '-' && resSk.isNotEmpty && resSk != '-' && reqSk != resSk) {
+            return null;
+          }
+          return parsed;
         }
       }
     } catch (_) {}

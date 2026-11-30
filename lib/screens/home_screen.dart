@@ -808,14 +808,14 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
       delegate: SliverChildBuilderDelegate(
         (context, index) {
           final item = _items[index];
-          final evalItem = _evaluasiMap[item.namaPerusahaan.trim().toLowerCase()];
+          final key = EvaluasiPerusahaanService.buildCompanyKey(item.namaPerusahaan, item.skIup);
+          final evalItem = _evaluasiMap[key];
           return ReportCard(
             item: item,
             type: _currentType,
             selectedColumns: _currentSelectedColumns,
             initialEvaluasi: evalItem,
             onEvaluasiChanged: (newItem) {
-              final key = item.namaPerusahaan.trim().toLowerCase();
               setState(() {
                 if (newItem == null) {
                   _evaluasiMap.remove(key);

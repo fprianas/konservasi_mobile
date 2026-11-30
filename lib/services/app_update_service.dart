@@ -31,7 +31,7 @@ class UpdateCheckResult {
 
 class AppUpdateService {
   static const String _envVersion = String.fromEnvironment('APP_VERSION');
-  static const String _defaultVersion = '2026.11.30.0520';
+  static const String _defaultVersion = '2026.11.30.1715';
   static String get currentVersion =>
       _envVersion.isNotEmpty ? _envVersion : _defaultVersion;
 

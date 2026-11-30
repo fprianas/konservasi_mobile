@@ -300,6 +300,7 @@ class _EvaluasiPerusahaanDialogState extends State<EvaluasiPerusahaanDialog> {
           widget.namaPerusahaan,
           tahun: widget.tahun > 0 ? widget.tahun : null,
           triwulan: widget.triwulan.isNotEmpty ? widget.triwulan : null,
+          skIup: widget.skIup,
         );
         if (mounted && item != null) {
           setState(() {
